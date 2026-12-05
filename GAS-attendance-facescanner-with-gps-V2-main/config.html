@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>ตั้งค่าระบบ &amp; แปลงอ้อย</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="js/api-config.js"></script>
+  <style>
+    :root {
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --primary-light: #34d399;
+      --gold: #f59e0b;
+      --gold-light: #fbbf24;
+      --bg: #071216;
+      --card-bg: rgba(13, 27, 34, 0.85);
+      --card-border: rgba(16, 185, 129, 0.22);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Sarabun', sans-serif;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, #064e3b 0%, #062226 50%, #071216 100%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 50px;
+      position: relative;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 500px;
+      position: relative;
+      z-index: 1;
+      animation: fadeIn 0.4s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #94a3b8;
+      text-decoration: none;
+      font-size: 0.88em;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: all 0.25s ease;
+    }
+    .btn-back:hover { color: #fff; background: rgba(255, 255, 255, 0.15); }
+
+    .header-box {
+      text-align: center;
+      margin-bottom: 4px;
+    }
+    h2 {
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.5em;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    .header-sub {
+      font-size: 0.85em;
+      color: var(--text-muted);
+    }
+
+    /* Card Panels */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 20px 18px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+    .card-title {
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.05em;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    /* Inputs */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    label {
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.82em;
+      font-weight: 600;
+      color: var(--gold-light);
+    }
+    .input-field {
+      width: 100%;
+      padding: 12px 14px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      color: #ffffff;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.95em;
+      outline: none;
+      transition: all 0.25s ease;
+    }
+    .input-field:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .field-hint {
+      font-size: 0.78em;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Buttons */
+    .btn-action {
+      border: none;
+      border-radius: 12px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.9em;
+      font-weight: 600;
+      padding: 11px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.25s ease;
+    }
+    .btn-test {
+      background: rgba(59, 130, 246, 0.18);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+    }
+    .btn-test:hover { background: rgba(59, 130, 246, 0.3); }
+
+    .btn-setup {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    }
+    .btn-setup:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+    }
+
+    .btn-gps {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);
+    }
+    .btn-gps:hover { transform: translateY(-1px); }
+
+    .btn-map {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--gold-light);
+    }
+    .btn-map:hover { background: rgba(245, 158, 11, 0.25); }
+
+    .btn-save-main {
+      width: 100%;
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 16px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.1em;
+      font-weight: 700;
+      padding: 16px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+      transition: all 0.25s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-save-main:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(16, 185, 129, 0.55);
+    }
+
+    #msgNotice {
+      text-align: center;
+      font-size: 0.9em;
+      font-weight: 600;
+      min-height: 22px;
+    }
+    .msg-ok { color: #34d399; }
+    .msg-err { color: #f87171; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <a href="index.html" class="btn-back">← กลับหน้าแรก</a>
+      <div style="font-family:'Prompt'; font-weight:600; font-size:1.1em; color:#fff">⚙️ ตั้งค่าระบบ</div>
+      <div style="width:70px"></div>
+    </div>
+
+    <!-- Header -->
+    <div class="header-box">
+      <h2>⚙️ ตั้งค่าระบบ &amp; แปลงอ้อย</h2>
+      <p class="header-sub">เชื่อมต่อ Google Apps Script และกำหนดรัศมีแปลงอ้อย</p>
+    </div>
+
+    <!-- API Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">🔗</div>
+        <div class="card-title">Google Apps Script Web App API</div>
+      </div>
+
+      <div class="form-group">
+        <label>WEB APP URL</label>
+        <input type="url" id="apiUrl" class="input-field" placeholder="https://script.google.com/macros/s/.../exec">
+        <span class="field-hint">ต้อง Deploy เป็น: Execute as: Me | Who has access: Anyone</span>
+      </div>
+
+      <button class="btn-action btn-test" onclick="testApiConnection()">
+        ⚡ ทดสอบการเชื่อมต่อ API
+      </button>
+    </div>
+
+    <!-- Sheet Setup Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">📊</div>
+        <div class="card-title">ติดตั้ง &amp; จัดโครงสร้างตาราง Google Sheets</div>
+      </div>
+
+      <p class="field-hint">
+        กดปุ่มด้านล่างเพื่อสร้างชีต <strong>Users</strong>, <strong>Attendance</strong>, <strong>Config</strong> และจัดรูปแบบหัวตาราง สีกำกับ และความกว้างคอลัมน์ให้อัตโนมัติใน Google Sheets ทันที
+      </p>
+
+      <button class="btn-action btn-setup" onclick="triggerSetupSheets()">
+        🛠️ 1-Click ติดตั้ง/จัดรูปแบบตาราง Google Sheets ทั้งหมด
+      </button>
+    </div>
+
+    <!-- GPS & Plot Config Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">🌾</div>
+        <div class="card-title">ข้อมูลสถานี / แปลงอ้อย &amp; GPS</div>
+      </div>
+
+      <div class="form-group">
+        <label>ชื่อแปลง / ศูนย์ปฏิบัติการตัดอ้อย</label>
+        <input type="text" id="stationName" class="input-field" placeholder="เช่น แปลงที่ 1 - ศูนย์ดอนเจดีย์">
+      </div>
+
+      <button class="btn-action btn-gps" onclick="fetchCurrentGPS()">
+        📍 ดึงพิกัดตำแหน่งปัจจุบันของฉัน
+      </button>
+
+      <div class="input-row">
+        <div class="form-group">
+          <label>LATITUDE (ละติจูด)</label>
+          <input type="number" step="any" id="lat" class="input-field" placeholder="13.7563">
+        </div>
+        <div class="form-group">
+          <label>LONGITUDE (ลองจิจูด)</label>
+          <input type="number" step="any" id="lng" class="input-field" placeholder="100.5018">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>รัศมีที่อนุญาตให้สแกน (กิโลเมตร)</label>
+        <input type="number" step="0.01" id="radius" class="input-field" placeholder="เช่น 0.5 คือ 500 เมตร">
+        <span class="field-hint">* ระบุ 0 หากต้องการเปิดให้สแกนได้ทุกที่โดยไม่จำกัดพิกัด</span>
+      </div>
+
+      <button class="btn-action btn-map" onclick="openGoogleMapsPreview()">
+        🗺️ ดูตำแหน่งแปลงบน Google Maps
+      </button>
+    </div>
+
+    <!-- Save Button -->
+    <button class="btn-save-main" onclick="saveAllSettings()">
+      💾 บันทึกการตั้งค่าทั้งหมดลงระบบ
+    </button>
+
+    <div id="msgNotice"></div>
+
+  </div>
+
+  <script>
+    const msgNotice = document.getElementById('msgNotice');
+
+    window.onload = function() {
+      const savedUrl = localStorage.getItem('gasApiUrl') || (typeof GAS_API_URL !== 'undefined' ? GAS_API_URL : '');
+      document.getElementById('apiUrl').value = savedUrl;
+
+      if (savedUrl && !savedUrl.includes('YOUR_SCRIPT_ID')) {
+        loadRemoteConfig(savedUrl);
+      }
+    };
+
+    function loadRemoteConfig(url) {
+      fetch(url + '?action=getConfig')
+        .then(r => r.json())
+        .then(cfg => {
+          document.getElementById('stationName').value = cfg.stationName || 'แปลงอ้อย';
+          document.getElementById('lat').value         = cfg.lat || '';
+          document.getElementById('lng').value         = cfg.lng || '';
+          document.getElementById('radius').value      = cfg.radius !== undefined ? cfg.radius : 0.5;
+        })
+        .catch(() => {});
+    }
+
+    function testApiConnection() {
+      const url = document.getElementById('apiUrl').value.trim();
+      if (!url) return showNotice('กรุณากรอก Web App URL ก่อนทดสอบ', 'err');
+
+      showNotice('⏳ กำลังทดสอบเชื่อมต่อ...', '');
+      fetch(url + '?action=getConfig')
+        .then(r => r.json())
+        .then(data => {
+          showNotice('✅ เชื่อมต่อ Google Apps Script สำเร็จ!', 'ok');
+        })
+        .catch(err => {
+          showNotice('❌ เชื่อมต่อล้มเหลว: ' + err.message, 'err');
+        });
+    }
+
+    // 1-Click Auto Setup Sheets in Google Sheets
+    async function triggerSetupSheets() {
+      const url = document.getElementById('apiUrl').value.trim();
+      if (!url) return showNotice('❌ กรุณากรอก Web App URL ก่อนกดติดตั้งชีต', 'err');
+
+      showNotice('⏳ กำลังติดตั้งและจัดรูปแบบชีต Google Sheets...', '');
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'setupSheets' })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showNotice('🎉 ' + data.message, 'ok');
+          alert('✅ ติดตั้งและจัดรูปแบบตาราง Google Sheets สำเร็จ!\n\nสร้างชีต:\n1. Users (ทะเบียนคนขับ)\n2. Attendance (บันทึกเวลา)\n3. Config (ตั้งค่าพิกัด)');
+        } else {
+          showNotice('❌ ติดตั้งไม่สำเร็จ: ' + data.message, 'err');
+        }
+      } catch (e) {
+        showNotice('❌ ติดต่อ API ล้มเหลว: ' + e.message, 'err');
+      }
+    }
+
+    function fetchCurrentGPS() {
+      if (!navigator.geolocation) return alert('Browser ไม่รองรับ GPS');
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          document.getElementById('lat').value = pos.coords.latitude.toFixed(6);
+          document.getElementById('lng').value = pos.coords.longitude.toFixed(6);
+          showNotice('✅ ดึงพิกัดปัจจุบันเรียบร้อย', 'ok');
+        },
+        err => alert('ไม่สามารถดึงตำแหน่งได้: ' + err.message),
+        { enableHighAccuracy: true }
+      );
+    }
+
+    function openGoogleMapsPreview() {
+      const lat = document.getElementById('lat').value;
+      const lng = document.getElementById('lng').value;
+      if (!lat || !lng) return alert('กรุณาระบุ Latitude และ Longitude ก่อน');
+      window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank');
+    }
+
+    async function saveAllSettings() {
+      const url         = document.getElementById('apiUrl').value.trim();
+      const stationName = document.getElementById('stationName').value.trim();
+      const lat         = parseFloat(document.getElementById('lat').value) || 0;
+      const lng         = parseFloat(document.getElementById('lng').value) || 0;
+      const radius      = parseFloat(document.getElementById('radius').value) || 0;
+
+      if (!url) return showNotice('❌ กรุณากรอก Web App URL', 'err');
+
+      localStorage.setItem('gasApiUrl', url);
+      showNotice('⏳ กำลังบันทึกการตั้งค่าลง Google Sheets...', '');
+
+      const payload = {
+        action: 'saveConfig',
+        stationName: stationName,
+        lat: lat,
+        lng: lng,
+        radius: radius
+      };
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        showNotice('✅ ' + (data.message || 'บันทึกสำเร็จ'), 'ok');
+      } catch (e) {
+        showNotice('❌ บันทึกล้มเหลว: ' + e.message, 'err');
+      }
+    }
+
+    function showNotice(text, type) {
+      msgNotice.innerText = text;
+      msgNotice.className = type === 'ok' ? 'msg-ok' : type === 'err' ? 'msg-err' : '';
+    }
+  </script>
+</body>
+</html>

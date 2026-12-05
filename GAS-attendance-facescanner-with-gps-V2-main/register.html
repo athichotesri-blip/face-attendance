@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>ลงทะเบียน Digital ID คนขับรถตัดอ้อย (Face ID Setup)</title>
+
+  <!-- PWA & Mobile Web App Meta Tags -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#15803d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="สแกนหน้า">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+
+  <!-- Fonts & Libraries -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&family=Libre+Barcode+39+Text&display=swap" rel="stylesheet">
+  <script src="js/api-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.js"></script>
+
+  <style>
+    :root {
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --primary-light: #34d399;
+      --gold: #f59e0b;
+      --gold-light: #fbbf24;
+      --bg: #071216;
+      --card-bg: rgba(13, 27, 34, 0.88);
+      --card-border: rgba(16, 185, 129, 0.28);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Sarabun', sans-serif;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, #064e3b 0%, #062226 55%, #071216 100%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 14px 40px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      animation: fadeIn 0.35s ease;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      margin-bottom: 2px;
+    }
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 0.88em;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      transition: all 0.25s ease;
+    }
+    .btn-back:hover { color: #fff; background: rgba(255, 255, 255, 0.18); }
+
+    .header-box {
+      text-align: center;
+      margin-bottom: 4px;
+    }
+    h2 {
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.4em;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .header-sub {
+      font-size: 0.85em;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ============================================================ */
+    /* 📱 PHONE FACE ID ENROLLMENT RADAR VIEWPORT                   */
+    /* ============================================================ */
+    .faceid-enroll-card {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+    }
+
+    .radar-wrapper {
+      position: relative;
+      width: 270px;
+      height: 270px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 6px 0;
+    }
+
+    /* SVG Circular Progress Ring */
+    .radar-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      z-index: 5;
+      pointer-events: none;
+    }
+    .radar-bg-circle {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.12);
+      stroke-width: 8;
+    }
+    .radar-progress-circle {
+      fill: none;
+      stroke: #10b981;
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 785; /* 2 * PI * 125 */
+      stroke-dashoffset: 785;
+      transition: stroke-dashoffset 0.3s ease;
+      filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.8));
+    }
+
+    /* Circular Camera Mask */
+    .radar-camera-box {
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #020608;
+      border: 3px solid rgba(16, 185, 129, 0.4);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.6);
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      display: block;
+    }
+
+    /* Face Guide Oval Inside Radar */
+    .radar-face-guide {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 155px;
+      height: 200px;
+      border: 2px dashed rgba(52, 211, 153, 0.6);
+      border-radius: 50% 50% 48% 48% / 60% 60% 40% 40%;
+      pointer-events: none;
+      z-index: 6;
+      transition: all 0.25s ease;
+    }
+    .radar-face-guide.good {
+      border: 3px solid #10b981;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.85);
+    }
+
+    /* Rotating Radar Sweep Line */
+    .radar-scan-line {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, transparent 0deg, transparent 270deg, rgba(52, 211, 153, 0.28) 360deg);
+      animation: rotateRadar 2.2s linear infinite;
+      z-index: 4;
+      pointer-events: none;
+      display: none;
+    }
+    .radar-scan-line.active { display: block; }
+
+    /* Live Prompt Pill */
+    .radar-status-badge {
+      background: rgba(3, 14, 18, 0.85);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #e2e8f0;
+      padding: 8px 22px;
+      border-radius: 30px;
+      font-size: 0.9em;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      text-align: center;
+      min-height: 42px;
+    }
+
+    .radar-percent-text {
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.15em;
+      font-weight: 700;
+      color: var(--gold-light);
+    }
+
+    /* Form Card */
+    .form-card {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 18px 18px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    label {
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.85em;
+      font-weight: 600;
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .input-field {
+      width: 100%;
+      padding: 12px 14px;
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      color: #ffffff;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 1em;
+      outline: none;
+      transition: all 0.25s ease;
+    }
+    .input-field::placeholder { color: #64748b; }
+    .input-field:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+
+    /* Start / Action Button */
+    .btn-main-action {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 18px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.1em;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+      transition: all 0.25s ease;
+      margin-top: 4px;
+    }
+    .btn-main-action:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(16, 185, 129, 0.55);
+    }
+    .btn-main-action:disabled {
+      background: #334155;
+      color: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    #msgFeedback {
+      text-align: center;
+      font-size: 0.88em;
+      font-weight: 600;
+      min-height: 20px;
+    }
+    .msg-ok  { color: #34d399; }
+    .msg-err { color: #f87171; }
+
+    /* ============================================================ */
+    /* 🛡️ DIGITAL ID CARD MODAL (Official Employee Credential)      */
+    /* ============================================================ */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .digital-id-card {
+      background: linear-gradient(145deg, #0b2420 0%, #06181b 50%, #030d10 100%);
+      border: 2px solid #10b981;
+      border-radius: 28px;
+      padding: 24px 20px 22px;
+      width: 100%;
+      max-width: 380px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(16, 185, 129, 0.3);
+      animation: modalSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+    }
+
+    .id-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 10px;
+    }
+    .id-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Prompt', sans-serif;
+      font-weight: 700;
+      color: #fff;
+      font-size: 0.95em;
+    }
+    .id-chip-badge {
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fbbf24;
+      font-size: 0.76em;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+
+    .id-photo-box {
+      width: 110px;
+      height: 110px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 3px solid #10b981;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 20px rgba(16, 185, 129, 0.4);
+      margin: 4px 0;
+    }
+    .id-photo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .id-driver-name {
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.45em;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .id-specs-table {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      font-size: 0.9em;
+    }
+    .id-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .id-label { color: var(--text-muted); }
+    .id-val { font-weight: 600; color: #e2e8f0; font-family: 'Prompt'; }
+    .id-val.highlight { color: #fbbf24; font-size: 1.1em; }
+
+    .id-barcode {
+      font-family: 'Libre Barcode 39 Text', cursive;
+      font-size: 2.2em;
+      color: #a7f3d0;
+      letter-spacing: 2px;
+      line-height: 1;
+      margin-top: 2px;
+    }
+
+    .btn-finish {
+      width: 100%;
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      color: #ffffff;
+      border: none;
+      padding: 15px;
+      border-radius: 16px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.05em;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.45);
+      margin-top: 6px;
+    }
+
+    @keyframes rotateRadar {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    @keyframes modalSlideUp {
+      from { opacity: 0; transform: translateY(30px) scale(0.95); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <a href="index.html" class="btn-back">← กลับหน้าแรก</a>
+      <div style="font-family:'Prompt'; font-weight:600; font-size:1.1em; color:#fff">🛡️ Face ID Enrollment</div>
+      <div style="width:70px"></div>
+    </div>
+
+    <!-- Header info -->
+    <div class="header-box">
+      <h2>🛡️ สร้าง Digital ID ประจำตัวพนักงาน</h2>
+      <p class="header-sub">ระบบสแกนใบหน้าอัตโนมัติความแม่นยำสูง (Hands-free Face ID)</p>
+    </div>
+
+    <!-- 📱 PHONE FACE ID RADAR VIEWPORT -->
+    <div class="faceid-enroll-card">
+      <div class="radar-wrapper">
+        <!-- SVG 360-degree Progress Circle -->
+        <svg class="radar-svg" viewBox="0 0 270 270">
+          <circle class="radar-bg-circle" cx="135" cy="135" r="125"></circle>
+          <circle id="radarProgressCircle" class="radar-progress-circle" cx="135" cy="135" r="125"></circle>
+        </svg>
+
+        <!-- Circular Camera Preview -->
+        <div class="radar-camera-box">
+          <video id="video" autoplay muted playsinline></video>
+          <div class="radar-scan-line" id="radarScanLine"></div>
+          <div class="radar-face-guide" id="radarGuide"></div>
+        </div>
+      </div>
+
+      <!-- Live Status Badge with Percentage -->
+      <div class="radar-status-badge" id="radarStatusBadge">
+        <span id="radarStatusText">กรอกข้อมูลด้านล่าง แล้วกดถ่ายรูป 3 มุม</span>
+        <span id="radarPercent" class="radar-percent-text">0%</span>
+      </div>
+
+      <!-- Clear 3-Step Indicator -->
+      <div id="enrollSteps" style="display:flex; gap:8px; width:100%; justify-content:center; font-size:0.78em;">
+        <div id="stepBadge1" style="flex:1; text-align:center; padding:6px 4px; border-radius:10px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); color:#94a3b8;">1. หน้าตรง</div>
+        <div id="stepBadge2" style="flex:1; text-align:center; padding:6px 4px; border-radius:10px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); color:#94a3b8;">2. เอียงซ้าย</div>
+        <div id="stepBadge3" style="flex:1; text-align:center; padding:6px 4px; border-radius:10px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); color:#94a3b8;">3. เอียงขวา</div>
+      </div>
+
+      <!-- Captured Photo Preview -->
+      <div id="capturedPhotoBox" style="display:none; align-items:center; gap:10px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.4); padding:8px 14px; border-radius:14px; width:100%;">
+        <img id="capturedPhotoThumb" src="" alt="รูปที่บันทึก" style="width:48px; height:48px; border-radius:10px; object-fit:cover; border:2px solid #10b981;">
+        <div style="font-size:0.84em; color:#e2e8f0;">
+          <div style="font-weight:600; color:#34d399;">📸 ถ่ายรูปภาพลงทะเบียนแล้ว</div>
+          <div id="capturedPhotoStatus" style="font-size:0.88em; color:#94a3b8;">กำลังบันทึกข้อมูลและรูปภาพ...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Registration Form -->
+    <div class="form-card" id="formCard">
+      <!-- 1. Driver ID -->
+      <div class="form-group">
+        <label>1. รหัสพนักงาน (Employee ID) *</label>
+        <input type="text" id="driverId" class="input-field" placeholder="เช่น DRV-001 หรือ รหัสพนักงาน 6 หลัก">
+      </div>
+
+      <!-- 2. Full Name -->
+      <div class="form-group">
+        <label>2. ชื่อ - นามสกุล *</label>
+        <input type="text" id="fullName" class="input-field" placeholder="เช่น นายสมชาย ใจดี">
+      </div>
+
+      <!-- 3. Harvester / Vehicle Number -->
+      <div class="form-group">
+        <label>3. เบอร์รถตัดอ้อยประจำตัว *</label>
+        <input type="text" id="vehicleNo" class="input-field" placeholder="เช่น รถตัดเบอร์ 01">
+      </div>
+
+      <!-- Action Button -->
+      <button class="btn-main-action" id="btnStartEnroll" onclick="captureEnrollmentPhoto()">
+        📸 ถ่ายรูปที่ 1/3 (หน้าตรง)
+      </button>
+
+      <div id="msgFeedback"></div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- 🛡️ DIGITAL ID CREDENTIAL CARD (เมื่อลงทะเบียนสำเร็จ)        -->
+  <!-- ============================================================ -->
+  <div id="digitalIdModal" class="modal-overlay">
+    <div class="digital-id-card">
+      <div class="id-card-header">
+        <div class="id-brand">
+          <span>🚜</span>
+          <span>SMART HARVEST DIGITAL ID</span>
+        </div>
+        <span class="id-chip-badge">🛡️ VERIFIED</span>
+      </div>
+
+      <div class="id-photo-box">
+        <img id="idPhotoPreview" src="" alt="ภาพถ่ายใบหน้าพนักงาน" class="id-photo-img">
+      </div>
+
+      <h3 class="id-driver-name" id="idCardName">ชื่อ - สกุล</h3>
+      <span style="font-size:0.8em; color:#34d399; background:rgba(16,185,129,0.18); border:1px solid rgba(16,185,129,0.4); padding:3px 12px; border-radius:12px; font-weight:700;">
+        ✅ อัตลักษณ์ชีวมิติบันทึกสมบูรณ์
+      </span>
+
+      <div class="id-specs-table">
+        <div class="id-row">
+          <span class="id-label">รหัสพนักงาน:</span>
+          <span class="id-val" id="idCardDriverId">DRV-001</span>
+        </div>
+        <div class="id-row">
+          <span class="id-label">เบอร์รถตัด:</span>
+          <span class="id-val highlight" id="idCardVehicle">รถตัดเบอร์ 01</span>
+        </div>
+        <div class="id-row">
+          <span class="id-label">วันที่ออกบัตร:</span>
+          <span class="id-val" id="idCardDate">22/10/2026</span>
+        </div>
+      </div>
+
+      <!-- Barcode simulation -->
+      <div class="id-barcode" id="idBarcodeText">*DRV-001*</div>
+
+      <button class="btn-finish" onclick="finishAndGoToScanner()">
+        ✅ เสร็จสิ้น (ไปยังหน้าสแกนลงเวลา)
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const API_URL               = localStorage.getItem('gasApiUrl') || (typeof GAS_API_URL !== 'undefined' ? GAS_API_URL : '');
+    const video                 = document.getElementById('video');
+    const radarProgressCircle   = document.getElementById('radarProgressCircle');
+    const radarStatusText       = document.getElementById('radarStatusText');
+    const radarPercent          = document.getElementById('radarPercent');
+    const radarScanLine         = document.getElementById('radarScanLine');
+    const radarGuide            = document.getElementById('radarGuide');
+    const btnStartEnroll        = document.getElementById('btnStartEnroll');
+    const msgFeedback           = document.getElementById('msgFeedback');
+    const digitalIdModal        = document.getElementById('digitalIdModal');
+
+    // วงกลมรอบความยาว 2 * PI * 125 ≈ 785.4
+    const CIRCUMFERENCE         = 785.4;
+
+    let isEnrolling             = false;
+    let enrolledSamples         = [];
+    let bestSnapBase64          = '';
+    let currentStream           = null;
+
+    if (!API_URL || API_URL.includes('YOUR_SCRIPT_ID')) {
+      radarStatusText.innerHTML = '<span style="color:#f87171">❌ ยังไม่ได้ตั้งค่า API URL</span>';
+    } else {
+      window.addEventListener('load', initSystem);
+    }
+
+    async function initSystem() {
+      try {
+        radarStatusText.innerText = '⚡ กำลังโหลด AI ตรวจจับใบหน้า...';
+        // โหลดโมเดล AI ในเครื่องก่อน (Local) เพื่อความเร็วสูงสุด
+        try {
+          await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri('./models'),
+            faceapi.nets.faceLandmark68Net.loadFromUri('./models'),
+            faceapi.nets.faceRecognitionNet.loadFromUri('./models')
+          ]);
+        } catch (localErr) {
+          const CDN_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+          await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(CDN_URL),
+            faceapi.nets.faceLandmark68Net.loadFromUri(CDN_URL),
+            faceapi.nets.faceRecognitionNet.loadFromUri(CDN_URL)
+          ]);
+        }
+
+        startCamera();
+      } catch (err) {
+        radarStatusText.innerHTML = '<span style="color:#f87171">❌ โหลด AI ล้มเหลว: ' + err.message + '</span>';
+      }
+    }
+
+    function startCamera() {
+      navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: 'user', // กล้องหน้าเท่านั้น
+          width: { ideal: 640 },
+          height: { ideal: 480 }
+        }
+      })
+      .then(stream => {
+        currentStream = stream;
+        video.srcObject = stream;
+        video.setAttribute('playsinline', 'true');
+        video.setAttribute('webkit-playsinline', 'true');
+        video.play().catch(() => {});
+        radarStatusText.innerText = '✅ กล้องพร้อม กรุณากรอกข้อมูลแล้วกดเริ่ม';
+        btnStartEnroll.disabled = false;
+      })
+      .catch(err => {
+        radarStatusText.innerHTML = '<span style="color:#f87171">❌ ไม่สามารถเปิดกล้องได้: ' + err.message + '</span>';
+      });
+    }
+
+    function setRadarProgress(percent) {
+      const offset = CIRCUMFERENCE - (percent / 100) * CIRCUMFERENCE;
+      radarProgressCircle.style.strokeDashoffset = offset;
+      radarPercent.innerText = Math.round(percent) + '%';
+    }
+
+    function playTick() {
+      try {
+        if ('vibrate' in navigator) {
+          navigator.vibrate(30);
+        }
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        const ctx = new AudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + 0.08);
+      } catch (e) {}
+    }
+
+    function playSuccessChime() {
+      try {
+        if ('vibrate' in navigator) {
+          navigator.vibrate([100, 60, 150]);
+        }
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        const ctx = new AudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+        osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.12); // E5
+        osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.24); // G5
+        osc.frequency.setValueAtTime(1046.50, ctx.currentTime + 0.36); // C6
+        gain.gain.setValueAtTime(0.25, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.65);
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + 0.65);
+      } catch (e) {}
+    }
+
+    function captureVideoFrameAsBase64() {
+      try {
+        if (!video) return '';
+        const w = (video.videoWidth && video.videoWidth > 0) ? video.videoWidth : (video.clientWidth || 480);
+        const h = (video.videoHeight && video.videoHeight > 0) ? video.videoHeight : (video.clientHeight || 360);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', 0.85);
+      } catch (e) {
+        return '';
+      }
+    }
+
+    // 🧮 คำนวณเวกเตอร์แบบ L2-Normalized Unit Vector (ความยาวเวกเตอร์ = 1.0 เสมอ)
+    function computeL2NormalizedDescriptor(samples) {
+      const avg = new Float32Array(128);
+      for (let i = 0; i < 128; i++) {
+        let sum = 0;
+        for (let s = 0; s < samples.length; s++) {
+          sum += samples[s][i];
+        }
+        avg[i] = sum / samples.length;
+      }
+
+      // ปรับขนาด (Normalize L2 Norm = 1.0)
+      let norm = 0;
+      for (let i = 0; i < 128; i++) {
+        norm += avg[i] * avg[i];
+      }
+      norm = Math.sqrt(norm);
+      if (norm > 0) {
+        for (let i = 0; i < 128; i++) {
+          avg[i] = avg[i] / norm;
+        }
+      }
+
+      return Array.from(avg);
+    }
+
+    // ============================================================
+    // 📸 ถ่ายรูปลงทะเบียน 3 มุม (ทีละรูป ตรวจจับใบหน้าทันที)
+    // ============================================================
+    let currentPhotoStep = 0;
+    const PHOTO_STAGES = [
+      { step: 1, percent: 33, label: 'หน้าตรง', btnText: '📸 ถ่ายรูปที่ 1/3 (หน้าตรง)', nextTip: 'ขั้นตอน 2/3: 👈 เอียงหน้าไปทางซ้ายนิดหน่อย แล้วกดถ่ายรูป' },
+      { step: 2, percent: 66, label: 'เอียงซ้าย', btnText: '📸 ถ่ายรูปที่ 2/3 (เอียงซ้าย)', nextTip: 'ขั้นตอน 3/3: 👉 เอียงหน้าไปทางขวานิดหน่อย แล้วกดถ่ายรูป' },
+      { step: 3, percent: 100, label: 'เอียงขวา', btnText: '📸 ถ่ายรูปที่ 3/3 (เอียงขวา)', nextTip: '🎉 ถ่ายครบ 3/3 แล้ว! กำลังบันทึกรูปภาพ...' }
+    ];
+
+    async function captureEnrollmentPhoto() {
+      const driverId  = document.getElementById('driverId').value.trim();
+      const fullName  = document.getElementById('fullName').value.trim();
+      const vehicleNo = document.getElementById('vehicleNo').value.trim();
+
+      if (!driverId || !fullName || !vehicleNo) {
+        alert('กรุณากรอกข้อมูลให้ครบทั้ง 3 ช่องก่อนเริ่มถ่ายรูป:\n1. รหัสพนักงาน\n2. ชื่อ - นามสกุล\n3. เบอร์รถตัด');
+        return;
+      }
+
+      if (currentPhotoStep === 0) {
+        enrolledSamples = [];
+        bestSnapBase64 = '';
+        setRadarProgress(0);
+        ['stepBadge1', 'stepBadge2', 'stepBadge3'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.style.background = 'rgba(255,255,255,0.06)';
+            el.style.borderColor = 'rgba(255,255,255,0.12)';
+            el.style.color = '#94a3b8';
+          }
+        });
+        const photoBox = document.getElementById('capturedPhotoBox');
+        if (photoBox) photoBox.style.display = 'none';
+      }
+
+      const stage = PHOTO_STAGES[currentPhotoStep];
+      btnStartEnroll.disabled = true;
+      btnStartEnroll.innerHTML = '⏳ กำลังดึงจุดหมุดใบหน้า...';
+      radarScanLine.classList.add('active');
+
+      try {
+        // ถ่ายภาพนิ่งจากวิดีโอลง Canvas เพื่อความแม่นยำและไม่หน่วง
+        const w = (video.videoWidth && video.videoWidth > 0) ? video.videoWidth : (video.clientWidth || 480);
+        const h = (video.videoHeight && video.videoHeight > 0) ? video.videoHeight : (video.clientHeight || 360);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const detectorOptions = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 });
+        const detection = await faceapi
+          .detectSingleFace(canvas, detectorOptions)
+          .withFaceLandmarks()
+          .withFaceDescriptor();
+
+        radarScanLine.classList.remove('active');
+
+        if (!detection) {
+          radarGuide.classList.remove('good');
+          radarStatusText.innerText = `⚠️ ไม่พบใบหน้าในรูปที่ ${stage.step} กรุณามองกล้องแล้วกดถ่ายใหม่`;
+          btnStartEnroll.disabled = false;
+          btnStartEnroll.innerHTML = stage.btnText;
+          return;
+        }
+
+        if (detection.detection.box.width < 75) {
+          radarGuide.classList.remove('good');
+          radarStatusText.innerText = `⚠️ ใบหน้าอยู่ไกลเกินไป ขยับเข้ามาใกล้กล้องอีกนิดแล้วกดถ่ายรูปที่ ${stage.step} ใหม่`;
+          btnStartEnroll.disabled = false;
+          btnStartEnroll.innerHTML = stage.btnText;
+          return;
+        }
+
+        // ตรวจจับสำเร็จ! เก็บ Descriptor
+        radarGuide.classList.add('good');
+        enrolledSamples.push(detection.descriptor);
+        playTick();
+
+        if (currentPhotoStep === 0) {
+          bestSnapBase64 = canvas.toDataURL('image/jpeg', 0.85);
+          const thumb = document.getElementById('capturedPhotoThumb');
+          const photoBox = document.getElementById('capturedPhotoBox');
+          const pStatus = document.getElementById('capturedPhotoStatus');
+          if (thumb && bestSnapBase64) {
+            thumb.src = bestSnapBase64;
+            if (photoBox) photoBox.style.display = 'flex';
+            if (pStatus) pStatus.innerText = 'ถ่ายรูปหน้าตรงแล้ว รอถ่ายให้ครบ 3 มุม...';
+          }
+        }
+
+        const activeBadge = document.getElementById('stepBadge' + stage.step);
+        if (activeBadge) {
+          activeBadge.style.background = 'rgba(16,185,129,0.22)';
+          activeBadge.style.borderColor = '#10b981';
+          activeBadge.style.color = '#34d399';
+        }
+
+        setRadarProgress(stage.percent);
+        currentPhotoStep++;
+
+        if (currentPhotoStep < PHOTO_STAGES.length) {
+          const nextStage = PHOTO_STAGES[currentPhotoStep];
+          radarStatusText.innerText = stage.nextTip;
+          btnStartEnroll.disabled = false;
+          btnStartEnroll.innerHTML = nextStage.btnText;
+        } else {
+          // ครบ 3 รูปแล้ว!
+          radarGuide.classList.remove('good');
+          playSuccessChime();
+          const pStatus = document.getElementById('capturedPhotoStatus');
+          if (pStatus) pStatus.innerText = 'กำลังบันทึกรูปภาพและข้อมูลลงระบบ...';
+          radarStatusText.innerHTML = `<span style="color:#34d399">${stage.nextTip}</span>`;
+          currentPhotoStep = 0;
+          finalizeAndSaveDriver(driverId, fullName, vehicleNo);
+        }
+      } catch (e) {
+        console.warn('Face capture error:', e);
+        radarScanLine.classList.remove('active');
+        radarStatusText.innerText = '⚠️ เกิดข้อผิดพลาดในการประมวลผลภาพ กรุณากดถ่ายใหม่อีกครั้ง';
+        btnStartEnroll.disabled = false;
+        btnStartEnroll.innerHTML = stage.btnText;
+      }
+    }
+
+    async function finalizeAndSaveDriver(driverId, fullName, vehicleNo) {
+      // 1. คำนวณเวกเตอร์ความแม่นยำสูง L2-Normalized Unit Vector
+      const finalDescriptor = computeL2NormalizedDescriptor(enrolledSamples);
+
+      const payload = {
+        action: 'registerUser',
+        driverId: driverId,
+        name: fullName,
+        vehicleNo: vehicleNo,
+        faceDescriptor: finalDescriptor,
+        imageBase64: bestSnapBase64
+      };
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        // 2. อัปเดตข้อมูลเข้า Local Storage ทันที เพื่อให้สแกนติดทันที 0ms
+        try {
+          let existingCache = [];
+          const cachedFacesStr = localStorage.getItem('cane_cached_faces');
+          if (cachedFacesStr) {
+            existingCache = JSON.parse(cachedFacesStr);
+          }
+          // ค้นหาว่ามีรหัสเดิมหรือไม่ ถ้ามีให้อัปเดต ถ้าไม่มีให้เพิ่ม
+          const existingIdx = existingCache.findIndex(d => (d.driverId || '').toUpperCase() === driverId.toUpperCase());
+          const newDriverObj = {
+            label: fullName,
+            driverId: driverId,
+            name: fullName,
+            vehicleNo: vehicleNo,
+            descriptor: Array.from(finalDescriptor)
+          };
+          if (existingIdx > -1) {
+            existingCache[existingIdx] = newDriverObj;
+          } else {
+            existingCache.push(newDriverObj);
+          }
+          localStorage.setItem('cane_cached_faces', JSON.stringify(existingCache));
+        } catch (e) {}
+
+        // 3. แสดงบัตร Digital ID Card สุดล้ำ
+        showDigitalIdCard(driverId, fullName, vehicleNo, bestSnapBase64);
+
+      } catch (err) {
+        alert('❌ บันทึกไปยัง Google Sheets ไม่สำเร็จ: ' + err.message);
+        btnStartEnroll.disabled = false;
+        btnStartEnroll.innerHTML = '🔄 ลองสแกนใหม่อีกครั้ง';
+      }
+    }
+
+    // 🛡️ แสดงบัตรพนักงานดิจิทัล (Digital ID Card)
+    function showDigitalIdCard(driverId, name, vehicleNo, photoBase64) {
+      document.getElementById('idCardDriverId').innerText = driverId;
+      document.getElementById('idCardName').innerText     = name;
+      document.getElementById('idCardVehicle').innerText  = vehicleNo;
+      document.getElementById('idBarcodeText').innerText  = `*${driverId}*`;
+
+      const now = new Date();
+      document.getElementById('idCardDate').innerText = now.toLocaleDateString('th-TH');
+
+      const photoImg = document.getElementById('idPhotoPreview');
+      if (photoBase64 && photoBase64.length > 100) {
+        photoImg.src = photoBase64;
+      }
+
+      digitalIdModal.style.display = 'flex';
+    }
+
+    function finishAndGoToScanner() {
+      window.location.href = 'scan.html';
+    }
+
+    // Register Service Worker in register.html
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

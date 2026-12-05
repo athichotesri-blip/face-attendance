@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>ระบบบันทึกเวลาพนักงานขับรถตัดอ้อย (PWA)</title>
+
+  <!-- PWA & Mobile Web App Meta Tags -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#15803d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="สแกนหน้า">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="js/api-config.js"></script>
+  <style>
+    :root {
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --primary-light: #34d399;
+      --gold: #f59e0b;
+      --gold-light: #fbbf24;
+      --bg-dark: #091216;
+      --card-bg: rgba(15, 29, 36, 0.75);
+      --card-border: rgba(16, 185, 129, 0.22);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Sarabun', sans-serif;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, #064e3b 0%, #062226 40%, #051319 100%);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 18px 48px;
+      position: relative;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Ambient background glow */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(100px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.22;
+    }
+    body::before {
+      width: 380px; height: 380px;
+      background: #10b981;
+      top: -100px; left: -100px;
+    }
+    body::after {
+      width: 320px; height: 320px;
+      background: #f59e0b;
+      bottom: -60px; right: -60px;
+      opacity: 0.15;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Brand Header */
+    .brand-header {
+      text-align: center;
+      padding: 6px 0 2px;
+    }
+    .badge-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--primary-light);
+      font-size: 0.82em;
+      font-weight: 600;
+      margin-bottom: 10px;
+      letter-spacing: 0.02em;
+    }
+    .badge-tag .pulse-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 8px var(--primary);
+      animation: blink 1.6s infinite;
+    }
+
+    .app-icon-img {
+      width: 72px;
+      height: 72px;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+      margin-bottom: 10px;
+      border: 2px solid rgba(16, 185, 129, 0.4);
+    }
+
+    h1 {
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.6em;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ffffff 30%, #a7f3d0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+    .brand-sub {
+      font-size: 0.88em;
+      color: var(--text-muted);
+    }
+
+    /* PWA Standalone Active Indicator */
+    .pwa-active-badge {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+      font-size: 0.82em;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 16px;
+      font-family: 'Prompt', sans-serif;
+    }
+
+    /* Live Clock Strip */
+    .clock-strip {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 14px;
+      padding: 11px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88em;
+      color: #cbd5e1;
+    }
+    .clock-time {
+      font-family: 'Prompt', monospace;
+      font-weight: 600;
+      color: var(--gold-light);
+      font-size: 1.1em;
+    }
+
+    /* Warning banner */
+    .api-alert {
+      display: none;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fef08a;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 0.88em;
+      line-height: 1.5;
+    }
+
+    /* Primary Hero Action Button (24/7 Scan) */
+    .hero-btn {
+      display: block;
+      text-decoration: none;
+      background: linear-gradient(135deg, #059669 0%, #10b981 50%, #047857 100%);
+      border: 1px solid rgba(167, 243, 208, 0.4);
+      border-radius: 26px;
+      padding: 22px 20px;
+      box-shadow: 0 10px 32px rgba(16, 185, 129, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      cursor: pointer;
+    }
+    .hero-btn:hover {
+      transform: translateY(-4px) scale(1.01);
+      box-shadow: 0 16px 40px rgba(16, 185, 129, 0.55);
+    }
+    .hero-btn:active {
+      transform: translateY(0) scale(0.99);
+    }
+
+    .hero-btn-inner {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      position: relative;
+      z-index: 2;
+    }
+    .hero-btn-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+    }
+    .hero-btn-content {
+      flex: 1;
+      text-align: left;
+    }
+    .hero-btn-title {
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.35em;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    .hero-btn-desc {
+      font-size: 0.85em;
+      color: #d1fae5;
+      line-height: 1.4;
+    }
+    .hero-btn-tag {
+      display: inline-block;
+      background: rgba(0, 0, 0, 0.3);
+      color: var(--gold-light);
+      font-size: 0.75em;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 8px;
+      margin-top: 6px;
+    }
+    .hero-arrow {
+      font-size: 26px;
+      color: #ffffff;
+      opacity: 0.8;
+      transition: transform 0.3s ease;
+    }
+    .hero-btn:hover .hero-arrow {
+      transform: translateX(5px);
+      opacity: 1;
+    }
+
+    /* Secondary Action (Register Driver) */
+    .menu-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 20px;
+      border-radius: 20px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      text-decoration: none;
+      color: var(--text-main);
+      transition: all 0.28s ease;
+    }
+    .menu-card:hover {
+      transform: translateY(-3px);
+      background: rgba(20, 39, 48, 0.9);
+      border-color: rgba(16, 185, 129, 0.45);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+    }
+
+    .card-info {
+      flex: 1;
+      text-align: left;
+    }
+    .card-title {
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.1em;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 2px;
+    }
+    .card-sub {
+      font-size: 0.82em;
+      color: var(--text-muted);
+    }
+    .card-arrow {
+      color: #64748b;
+      font-size: 20px;
+      transition: all 0.25s ease;
+    }
+    .menu-card:hover .card-arrow {
+      color: var(--primary-light);
+      transform: translateX(4px);
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      margin-top: 14px;
+      font-size: 0.78em;
+      color: #475569;
+    }
+
+    /* ============================================================ */
+    /* 🌟 หน้าต่างตัวติดตั้งแอปพลิเคชัน (NATIVE APP INSTALLER SHEET)   */
+    /* ============================================================ */
+    .app-installer-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 8, 12, 0.95);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .app-installer-card {
+      background: linear-gradient(170deg, #0a2f2b 0%, #071e22 55%, #031014 100%);
+      border: 2px solid #10b981;
+      border-radius: 30px;
+      padding: 30px 22px 24px;
+      width: 100%;
+      max-width: 390px;
+      text-align: center;
+      box-shadow: 0 25px 65px rgba(0, 0, 0, 0.9), 0 0 40px rgba(16, 185, 129, 0.4);
+      animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+    }
+    .installer-icon {
+      width: 92px;
+      height: 92px;
+      border-radius: 26px;
+      box-shadow: 0 12px 32px rgba(16, 185, 129, 0.55);
+      border: 3px solid rgba(52, 211, 153, 0.7);
+    }
+    .installer-app-title {
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.45em;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+    .installer-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 0.82em;
+      color: #a7f3d0;
+      font-weight: 500;
+    }
+    .installer-badge-verified {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      padding: 3px 10px;
+      border-radius: 12px;
+      color: var(--primary-light);
+    }
+
+    .installer-box-specs {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      font-size: 0.82em;
+      color: #cbd5e1;
+    }
+    .spec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      align-items: center;
+    }
+    .spec-val {
+      font-weight: 700;
+      color: #ffffff;
+      font-family: 'Prompt', sans-serif;
+    }
+
+    /* Giant 1-Tap Confirm Install Button */
+    .btn-confirm-install {
+      width: 100%;
+      background: linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 20px;
+      padding: 18px 16px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.25em;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 8px 30px rgba(16, 185, 129, 0.65);
+      margin-top: 4px;
+      animation: pulseGlow 2s infinite;
+      transition: all 0.2s ease;
+    }
+    .btn-confirm-install:active {
+      transform: scale(0.97);
+    }
+
+    /* Interactive iOS Bottom Pointer */
+    .ios-direct-pointer {
+      display: none;
+      width: 100%;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      border-radius: 16px;
+      padding: 12px 14px;
+      text-align: center;
+      font-size: 0.9em;
+      color: #fef08a;
+      font-weight: 600;
+      animation: bounceDown 1.5s infinite;
+    }
+
+    /* Dismiss link */
+    .btn-skip-link {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 0.85em;
+      padding: 8px 12px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .btn-skip-link:hover {
+      color: #ffffff;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes modalSlideUp {
+      from { opacity: 0; transform: translateY(35px) scale(0.92); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 6px 25px rgba(16, 185, 129, 0.5); }
+      50%      { box-shadow: 0 10px 42px rgba(16, 185, 129, 0.95); }
+    }
+    @keyframes bounceDown {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(4px); }
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- Header -->
+    <header class="brand-header">
+      <div class="badge-tag">
+        <span class="pulse-dot"></span>
+        ระบบแปลงเกษตรอัจฉริยะ Smart Harvest
+      </div>
+      <div>
+        <img src="icons/icon-192.png" alt="สแกนหน้า" class="app-icon-img">
+      </div>
+      <h1>ระบบสแกนใบหน้า<br>พนักงานขับรถตัดอ้อย</h1>
+      <p class="brand-sub">บันทึกเวลาเข้างาน &amp; พิกัด GPS จริง &amp; ภาพถ่ายสด</p>
+    </header>
+
+    <!-- PWA Standalone Active Badge (App Mode) -->
+    <div id="pwaActiveBadge" class="pwa-active-badge">
+      <span>📱 ทำงานในโหมดแอปพลิเคชันเต็มหน้าจอ (App Mode)</span>
+    </div>
+
+    <!-- Real-time Clock Strip -->
+    <div class="clock-strip">
+      <span>📅 <span id="currentDate">--/--/----</span></span>
+      <span class="clock-time" id="currentTime">00:00:00</span>
+    </div>
+
+    <!-- API Not Configured Warning -->
+    <div id="apiAlert" class="api-alert">
+      ⚠️ <strong>ยังไม่ได้ระบุ API URL</strong> ในไฟล์ <code>js/api-config.js</code>
+    </div>
+
+    <!-- 1-TAP FAST SCAN BUTTON (24/7 ALWAYS OPEN) -->
+    <a href="javascript:void(0)" onclick="handleScanButtonClick()" class="hero-btn">
+      <div class="hero-btn-inner">
+        <div class="hero-btn-icon">📸</div>
+        <div class="hero-btn-content">
+          <div class="hero-btn-title">
+            สแกนลงเวลารถตัดอ้อย
+          </div>
+          <div class="hero-btn-desc">มองกล้องเพื่อสแกนใบหน้าและบันทึกเวลา + ภาพถ่าย + GPS ทันที</div>
+          <span class="hero-btn-tag">⚡ เปิดตลอดเวลา 24 ชม. &bull; Fast Scan</span>
+        </div>
+        <div class="hero-arrow">›</div>
+      </div>
+    </a>
+
+    <!-- Register Driver (Simple 3 Fields) -->
+    <a href="register.html" class="menu-card">
+      <div class="card-icon">👤</div>
+      <div class="card-info">
+        <div class="card-title">ลงทะเบียนคนขับรถตัดอ้อย</div>
+        <div class="card-sub">กรอกรหัสพนักงาน, ชื่อ-สกุล และเบอร์รถตัด</div>
+      </div>
+      <span class="card-arrow">›</span>
+    </a>
+
+    <footer>
+      Smart Sugarcane Harvester Attendance &bull; PWA Mobile Web App &bull; GPS
+    </footer>
+
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- 🌟 หน้าต่างตัวติดตั้งแอปพลิเคชัน (NATIVE APP INSTALLER SHEET)   -->
+  <!-- ============================================================ -->
+  <div id="appInstallerModal" class="app-installer-overlay">
+    <div class="app-installer-card">
+      <img src="icons/icon-192.png" alt="สแกนหน้า" class="installer-icon">
+      
+      <div class="installer-meta-row">
+        <span class="installer-badge-verified">🛡️ ปลอดภัย 100%</span>
+        <span>• เวอร์ชัน 6.5.0</span>
+      </div>
+
+      <h2 class="installer-app-title">สแกนหน้า</h2>
+      <p style="font-size:0.86em; color:#a7f3d0; margin-top:-6px;">ระบบลงเวลารถตัดอ้อย</p>
+
+      <div class="installer-box-specs">
+        <div class="spec-item">
+          <span>ขนาดไฟล์</span>
+          <span class="spec-val">2.4 MB</span>
+        </div>
+        <div style="width:1px; height:24px; background:rgba(255,255,255,0.1);"></div>
+        <div class="spec-item">
+          <span>การทำงาน</span>
+          <span class="spec-val">เต็มจอ Full-Screen</span>
+        </div>
+        <div style="width:1px; height:24px; background:rgba(255,255,255,0.1);"></div>
+        <div class="spec-item">
+          <span>GPS</span>
+          <span class="spec-val">ดาวเทียมจริง</span>
+        </div>
+      </div>
+
+      <!-- 1-Tap Native Install Confirmation Button -->
+      <button class="btn-confirm-install" id="btnConfirmInstall" onclick="executeAppInstall()">
+        ⬇️ ยืนยันการติดตั้งแอป (Install)
+      </button>
+
+      <!-- iOS Visual Direct Prompt -->
+      <div id="iosDirectPointer" class="ios-direct-pointer">
+        👇 แตะปุ่มแชร์ [ ⎋ ] ด้านล่างนี้ แล้วกด "เพิ่มไปยังหน้าจอโฮม ➕"
+      </div>
+
+      <!-- Dismiss / Bypass Link -->
+      <button class="btn-skip-link" onclick="bypassInstaller()">
+        ข้ามไปหน้าสแกนทันที (ใช้งานผ่านเว็บ) ›
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Live Clock
+    function updateClock() {
+      const now = new Date();
+      const dateOptions = { day: '2-digit', month: '2-digit', year: 'numeric' };
+      document.getElementById('currentDate').innerText = now.toLocaleDateString('th-TH', dateOptions);
+      document.getElementById('currentTime').innerText = now.toLocaleTimeString('th-TH');
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Check API URL
+    const API_URL = localStorage.getItem('gasApiUrl') || (typeof GAS_API_URL !== 'undefined' ? GAS_API_URL : '');
+    if (!API_URL || API_URL.includes('YOUR_SCRIPT_ID')) {
+      document.getElementById('apiAlert').style.display = 'block';
+    }
+
+    // Register Service Worker with Auto-Update
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js')
+          .then((reg) => {
+            console.log('PWA ServiceWorker registered');
+            reg.update(); // Force check for newer version on server
+          })
+          .catch(err => console.log('SW registration error:', err));
+      });
+    }
+
+    // ============================================================
+    // 🌟 1-TAP NATIVE APP INSTALLER LOGIC
+    // ============================================================
+    let deferredInstallPrompt = null;
+    const appInstallerModal   = document.getElementById('appInstallerModal');
+    const pwaActiveBadge      = document.getElementById('pwaActiveBadge');
+    const iosDirectPointer    = document.getElementById('iosDirectPointer');
+    const btnConfirmInstall   = document.getElementById('btnConfirmInstall');
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+
+    if (isStandalone) {
+      // In App mode: Never show installer
+      pwaActiveBadge.style.display = 'flex';
+      appInstallerModal.style.display = 'none';
+    } else {
+      // Auto pop up installer screen immediately upon opening in browser
+      const dismissed = sessionStorage.getItem('cane_installer_dismissed');
+      if (!dismissed) {
+        setTimeout(showInstallerModal, 300);
+      }
+    }
+
+    // Capture Android beforeinstallprompt
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (!isStandalone) {
+        showInstallerModal();
+      }
+    });
+
+    function showInstallerModal() {
+      if (isStandalone) return;
+      appInstallerModal.style.display = 'flex';
+      btnConfirmInstall.innerHTML = '⬇️ ยืนยันการติดตั้งแอป (Install)';
+    }
+
+    // Single Tap Execution: Directly triggers Native Install Dialog!
+    function executeAppInstall() {
+      if (deferredInstallPrompt) {
+        // Android: Directly fires phone's native install bottom-sheet / modal!
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.then((choiceResult) => {
+          if (choiceResult.outcome === 'accepted') {
+            appInstallerModal.style.display = 'none';
+            pwaActiveBadge.style.display = 'flex';
+          }
+          deferredInstallPrompt = null;
+        });
+      } else if (isIOS) {
+        // iOS: Interactive bottom pointer pointing to Safari share bar
+        btnConfirmInstall.innerHTML = '📲 แตะ [ ⎋ ] ด้านล่างแล้วเลือก "เพิ่มไปยังหน้าจอโฮม"';
+        iosDirectPointer.style.display = 'block';
+      } else {
+        // Android: If prompt is still initializing, wait for it
+        btnConfirmInstall.innerHTML = '⏳ กำลังเตรียมระบบติดตั้ง...';
+        
+        let waitTimer = setTimeout(() => {
+          btnConfirmInstall.innerHTML = '📲 แตะเมนู [ ⋮ ] ด้านบนขวา แล้วเลือก "ติดตั้งแอป"';
+          iosDirectPointer.innerHTML = '👉 แตะเมนู 3 จุด [ ⋮ ] ของเบราว์เซอร์ แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก"';
+          iosDirectPointer.style.display = 'block';
+        }, 1200);
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          clearTimeout(waitTimer);
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          deferredInstallPrompt.prompt();
+          deferredInstallPrompt.userChoice.then((choiceResult) => {
+            if (choiceResult.outcome === 'accepted') {
+              appInstallerModal.style.display = 'none';
+              pwaActiveBadge.style.display = 'flex';
+            }
+            deferredInstallPrompt = null;
+          });
+        }, { once: true });
+      }
+    }
+
+    function handleScanButtonClick() {
+      if (isStandalone) {
+        // Already installed: go straight to scanner!
+        window.location.href = 'scan.html';
+      } else {
+        // Not installed: prompt installer first!
+        showInstallerModal();
+      }
+    }
+
+    function bypassInstaller() {
+      sessionStorage.setItem('cane_installer_dismissed', '1');
+      appInstallerModal.style.display = 'none';
+      window.location.href = 'scan.html';
+    }
+
+    window.addEventListener('appinstalled', () => {
+      appInstallerModal.style.display = 'none';
+      pwaActiveBadge.style.display = 'flex';
+    });
+
+    // ⚡ ดึงฐานข้อมูลคนขับล่วงหน้าในเบื้องหลัง เพื่อให้หน้าสแกนเปิดติดปุ๊บปั๊บทันที (0ms)
+    window.addEventListener('load', () => {
+      if (typeof API_URL !== 'undefined' && API_URL && !API_URL.includes('YOUR_SCRIPT_ID')) {
+        // ถ้ายังไม่มีแคช หรือต้องการอัปเดตข้อมูลล่าสุดล่วงหน้า
+        fetch(`${API_URL}?action=getKnownFaces`)
+          .then(res => res.json())
+          .then(data => {
+            const users = data.knownFaces || data;
+            if (users && users.length > 0) {
+              localStorage.setItem('cane_cached_faces', JSON.stringify(users));
+              console.log('⚡ [PWA] โหลดฐานข้อมูลคนขับล่วงหน้าสำเร็จ:', users.length, 'ท่าน');
+            }
+          })
+          .catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
