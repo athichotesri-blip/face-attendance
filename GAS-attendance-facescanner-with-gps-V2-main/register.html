@@ -646,19 +646,34 @@
       }
     }
 
-    function startCamera() {
-      navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: 'user', // กล้องหน้าเท่านั้น
-          width: { ideal: 640 },
-          height: { ideal: 480 }
+    async function getFrontCameraStream() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('เบราว์เซอร์นี้ไม่รองรับการเปิดกล้อง กรุณาเปิดผ่าน Chrome หรือ Safari');
+      }
+      const attempts = [
+        { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
+        { video: { facingMode: 'user' }, audio: false },
+        { video: true, audio: false }
+      ];
+      let lastErr = null;
+      for (const constraints of attempts) {
+        try {
+          return await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (err) {
+          lastErr = err;
         }
-      })
+      }
+      throw lastErr || new Error('ไม่สามารถเข้าถึงกล้องได้');
+    }
+
+    function startCamera() {
+      getFrontCameraStream()
       .then(stream => {
         currentStream = stream;
         video.srcObject = stream;
         video.setAttribute('playsinline', 'true');
         video.setAttribute('webkit-playsinline', 'true');
+        video.muted = true;
         video.play().catch(() => {});
         radarStatusText.innerText = '✅ กล้องพร้อม กรุณากรอกข้อมูลแล้วกดเริ่ม';
         btnStartEnroll.disabled = false;

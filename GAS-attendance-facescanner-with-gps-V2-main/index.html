@@ -654,10 +654,13 @@
       pwaActiveBadge.style.display = 'flex';
       appInstallerModal.style.display = 'none';
     } else {
-      // Auto pop up installer screen immediately upon opening in browser
-      const dismissed = sessionStorage.getItem('cane_installer_dismissed');
-      if (!dismissed) {
-        setTimeout(showInstallerModal, 300);
+      // Never auto-popup; show only when user clicks the small install button
+      appInstallerModal.style.display = 'none';
+      if (pwaActiveBadge) {
+        pwaActiveBadge.style.display = 'flex';
+        pwaActiveBadge.style.cursor = 'pointer';
+        pwaActiveBadge.innerHTML = '📲 ติดตั้งแอปลงมือถือ';
+        pwaActiveBadge.onclick = showInstallerModal;
       }
     }
 
@@ -665,9 +668,6 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
-      if (!isStandalone) {
-        showInstallerModal();
-      }
     });
 
     function showInstallerModal() {
@@ -719,17 +719,15 @@
     }
 
     function handleScanButtonClick() {
-      if (isStandalone) {
-        // Already installed: go straight to scanner!
-        window.location.href = 'scan.html';
-      } else {
+      window.location.href = 'scan.html';
+    }
         // Not installed: prompt installer first!
         showInstallerModal();
       }
     }
 
     function bypassInstaller() {
-      sessionStorage.setItem('cane_installer_dismissed', '1');
+      localStorage.setItem('cane_installer_dismissed', '1');
       appInstallerModal.style.display = 'none';
       window.location.href = 'scan.html';
     }
