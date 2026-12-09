@@ -133,7 +133,7 @@
       const listEl = document.getElementById('statusList');
       listEl.innerHTML = '<div style="text-align:center; padding:30px; color:#94a3b8;">⏳ กำลังดึงข้อมูลจาก Google Sheet...</div>';
       try {
-        const res = await fetch(`${API_URL}?action=getTodayStatus&_t=${Date.now()}`);
+        const res = await fetch(`${GAS_API_URL}?action=getTodayStatus&_t=${Date.now()}`);
         const json = await res.json();
         if (!json.success) throw new Error(json.error || 'โหลดข้อมูลไม่สำเร็จ');
 
