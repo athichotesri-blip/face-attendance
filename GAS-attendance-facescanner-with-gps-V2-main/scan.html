@@ -585,6 +585,9 @@
       <button class="ctrl-btn" id="btnTorch" onclick="toggleScreenTorch()">
         <span>💡</span> เพิ่มแสงส่องหน้า
       </button>
+      <button class="ctrl-btn" id="btnSwitchCam" onclick="switchCamera()">
+        <span>🔄</span> สลับกล้อง (หน้า/หลัง)
+      </button>
       <button class="ctrl-btn" id="btnSyncFaces" onclick="forceSyncFaces()">
         <span>⚡</span> ซิงค์ข้อมูลล่าสุดจากชีต
       </button>
@@ -725,7 +728,16 @@
     function playSuccessBeep() {
       try {
         if ('vibrate' in navigator) {
-          navigator.vibrate([100, 50, 100]);
+          navigator.vibrate([250, 100, 250]);
+        }
+      } catch (e) {}
+
+      try {
+        if ('speechSynthesis' in window) {
+          const utter = new SpeechSynthesisUtterance('สแกนสำเร็จครับสุดหล่อ');
+          utter.lang = 'th-TH';
+          utter.rate = 1.1;
+          window.speechSynthesis.speak(utter);
         }
       } catch (e) {}
 
@@ -1001,9 +1013,10 @@
         currentStream.getTracks().forEach(t => t.stop());
       }
 
+      let currentFacingMode = window.currentFacingMode || 'user';
       const attempts = [
-        { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
-        { video: { facingMode: 'user' }, audio: false },
+        { video: { facingMode: currentFacingMode, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
+        { video: { facingMode: currentFacingMode }, audio: false },
         { video: true, audio: false }
       ];
 
@@ -1029,6 +1042,7 @@
           video.setAttribute('playsinline', 'true');
           video.setAttribute('webkit-playsinline', 'true');
           video.muted = true;
+          video.style.transform = (currentFacingMode === 'environment') ? 'scaleX(1)' : 'scaleX(-1)';
           video.play().catch(() => {});
           video.classList.add('active');
           scanLine.classList.add('active');
@@ -1037,6 +1051,21 @@
           btnStart.style.display = 'inline-block';
         }
       })();
+    }
+
+    function switchCamera() {
+      window.currentFacingMode = (window.currentFacingMode === 'environment') ? 'user' : 'environment';
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+      }
+      const btn = document.getElementById('btnSwitchCam');
+      if (btn) {
+        btn.innerHTML = window.currentFacingMode === 'environment'
+          ? '<span>🔄</span> กล้องหลัง (กดสลับหน้า)'
+          : '<span>🔄</span> สลับกล้อง (หน้า/หลัง)';
+      }
+      startCamera();
     }
 
     // 💡 Screen Torch (Backlight สำหรับสแกนตอนมืด)

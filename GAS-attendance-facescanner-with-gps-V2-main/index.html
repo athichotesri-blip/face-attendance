@@ -544,11 +544,21 @@
     </a>
 
     <!-- Register Driver (Simple 3 Fields) -->
-    <a href="register.html" class="menu-card">
+    <a href="register.html" class="menu-card" id="btnRegisterMenu">
       <div class="card-icon">👤</div>
       <div class="card-info">
         <div class="card-title">ลงทะเบียนคนขับรถตัดอ้อย</div>
         <div class="card-sub">กรอกรหัสพนักงาน, ชื่อ-สกุล และเบอร์รถตัด</div>
+      </div>
+      <span class="card-arrow">›</span>
+    </a>
+
+    <!-- Check Today's Scan Status -->
+    <a href="status.html" class="menu-card">
+      <div class="card-icon">📋</div>
+      <div class="card-info">
+        <div class="card-title">เช็กสถานะการสแกนวันนี้</div>
+        <div class="card-sub">ตรวจสอบว่าวันนี้สแกนหน้าเข้า-ออกงานแล้วหรือยัง</div>
       </div>
       <span class="card-arrow">›</span>
     </a>
@@ -744,6 +754,12 @@
             if (users && users.length > 0) {
               localStorage.setItem('cane_cached_faces', JSON.stringify(users));
               console.log('⚡ [PWA] โหลดฐานข้อมูลคนขับล่วงหน้าสำเร็จ:', users.length, 'ท่าน');
+            }
+            const regBtn = document.getElementById('btnRegisterMenu');
+            if (regBtn && data.allowRegister === false) {
+              regBtn.style.display = 'none';
+            } else if (regBtn) {
+              regBtn.style.display = 'flex';
             }
           })
           .catch(() => {});
