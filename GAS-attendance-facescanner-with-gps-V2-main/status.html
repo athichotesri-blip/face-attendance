@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เช็กสถานะการสแกนวันนี้ | จักรกล PS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="js/api-config.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Prompt', sans-serif;
+      background: linear-gradient(160deg, #062218 0%, #03110c 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 20px 16px 40px;
+    }
+    .container { max-width: 640px; margin: 0 auto; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .btn-back {
+      text-decoration: none;
+      color: #cbd5e1;
+      background: rgba(255,255,255,0.08);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+    }
+    h1 { font-size: 1.35rem; color: #fde047; margin-bottom: 4px; }
+    .date-sub { font-size: 0.85rem; color: #94a3b8; margin-bottom: 14px; }
+    .summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .sum-box {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+    .sum-num { font-size: 1.5rem; font-weight: 700; }
+    .sum-label { font-size: 0.8rem; color: #94a3b8; }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .search-input {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      background: rgba(0,0,0,0.35);
+      color: #fff;
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.92rem;
+    }
+    .btn-refresh {
+      padding: 0 14px;
+      border-radius: 12px;
+      border: none;
+      background: #10b981;
+      color: #fff;
+      font-family: 'Prompt', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .item.done { border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); }
+    .name { font-weight: 600; font-size: 0.98rem; color: #fff; }
+    .meta { font-size: 0.8rem; color: #94a3b8; margin-top: 2px; }
+    .badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-ok { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid #10b981; }
+    .badge-no { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <a href="index.html" class="btn-back">⬅️ กลับหน้าหลัก</a>
+      <span style="font-size:0.85rem; color:#34d399;">🚜 จักรกล PS</span>
+    </div>
+
+    <h1>📋 เช็กสถานะการสแกนวันนี้</h1>
+    <div class="date-sub" id="dateSub">กำลังโหลดข้อมูลล่าสุด...</div>
+
+    <div class="summary">
+      <div class="sum-box">
+        <div class="sum-num" id="countDone" style="color:#34d399;">-</div>
+        <div class="sum-label">สแกนแล้ววันนี้</div>
+      </div>
+      <div class="sum-box">
+        <div class="sum-num" id="countPending" style="color:#f87171;">-</div>
+        <div class="sum-label">ยังไม่สแกน</div>
+      </div>
+    </div>
+
+    <div class="search-row">
+      <input type="text" id="searchInput" class="search-input" placeholder="🔍 ค้นหารหัส, ชื่อ หรือเบอร์รถ..." oninput="renderList()" />
+      <button class="btn-refresh" onclick="loadStatus()">🔄 รีเฟรช</button>
+    </div>
+
+    <div class="list" id="statusList"></div>
+  </div>
+
+  <script>
+    let allDrivers = [];
+
+    async function loadStatus() {
+      const listEl = document.getElementById('statusList');
+      listEl.innerHTML = '<div style="text-align:center; padding:30px; color:#94a3b8;">⏳ กำลังดึงข้อมูลจาก Google Sheet...</div>';
+      try {
+        const res = await fetch(`${API_URL}?action=getTodayStatus&_t=${Date.now()}`);
+        const json = await res.json();
+        if (!json.success) throw new Error(json.error || 'โหลดข้อมูลไม่สำเร็จ');
+
+        allDrivers = json.data || [];
+        document.getElementById('dateSub').innerText = `ข้อมูลประจำวันที่ ${json.date}`;
+        renderList();
+      } catch (err) {
+        listEl.innerHTML = `<div style="text-align:center; padding:30px; color:#f87171;">❌ ${err.message}</div>`;
+      }
+    }
+
+    function renderList() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = allDrivers.filter(d =>
+        d.driverId.toLowerCase().includes(q) ||
+        d.name.toLowerCase().includes(q) ||
+        d.vehicleNo.toLowerCase().includes(q)
+      );
+
+      const doneCount = allDrivers.filter(d => d.scanCount > 0).length;
+      document.getElementById('countDone').innerText = doneCount;
+      document.getElementById('countPending').innerText = allDrivers.length - doneCount;
+
+      const listEl = document.getElementById('statusList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div style="text-align:center; padding:24px; color:#94a3b8;">ไม่พบข้อมูลที่ค้นหา</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(d => {
+        const isDone = d.scanCount > 0;
+        const timeInfo = isDone
+          ? `เข้า: ${d.checkIn || '-'} น.${d.checkOut ? ' | ออก: ' + d.checkOut + ' น.' : ''}`
+          : 'ยังไม่พบการสแกนวันนี้';
+        return `
+          <div class="item ${isDone ? 'done' : ''}">
+            <div>
+              <div class="name">${d.name}</div>
+              <div class="meta">รหัส: ${d.driverId} | รถ: ${d.vehicleNo}</div>
+              <div class="meta" style="color:${isDone ? '#34d399' : '#94a3b8'}">${timeInfo}</div>
+            </div>
+            <span class="badge ${isDone ? 'badge-ok' : 'badge-no'}">
+              ${isDone ? `✅ สแกนแล้ว (${d.scanCount} ครั้ง)` : '⏳ ยังไม่สแกน'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    loadStatus();
+  </script>
+</body>
+</html>
